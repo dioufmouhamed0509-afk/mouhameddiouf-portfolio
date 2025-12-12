@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio – Mouhamed Diouf</title>
+    <link rel="icon" href="images/maphoto.jpg">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="styles.css">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        /* --- LOADER --- */
+        @keyframes pulse-geo {
+            0% { transform: scale(0.9); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.9); opacity: 0.8; }
+        }
+        @keyframes spin-orbit {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* --- MODALE (LIGHTBOX) --- */
+        #imageModal {
+            display: none;
+            position: fixed !important;
+            z-index: 99999 !important;
+            padding-top: 50px;
+            left: 0; top: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            background-color: rgba(0,0,0,0.95) !important;
+        }
+        #imageModal .modal-content {
+            margin: auto; display: block; width: auto; max-width: 90%; max-height: 80vh;
+            border: 2px solid white; box-shadow: 0 0 50px rgba(0,0,0,0.5);
+        }
+        #imageModal .close {
+            position: absolute; top: 20px; right: 35px; color: #fff;
+            font-size: 60px; font-weight: bold; cursor: pointer; z-index: 100000;
+        }
+        #imageModal .close:hover { color: #0ca789; }
+        #imageModal #caption {
+            margin: auto; display: block; width: 80%; max-width: 700px;
+            text-align: center; color: #ccc; padding: 10px 0;
+            font-size: 1.5rem; font-family: sans-serif;
+        }
+    </style>
+</head>
+
+<body class="fade-in">
+<div id="nuclear-switch-container" style="position: fixed; top: 25px; right: 25px; z-index: 2147483647; filter: drop-shadow(0 0 5px rgba(0,0,0,0.3));">
+    <input type="checkbox" id="nuclear-checkbox" style="display: none;">
+    <label for="nuclear-checkbox" style="display: block; width: 70px; height: 34px; background: #4facfe; border-radius: 34px; border: 3px solid white; position: relative; cursor: pointer; transition: 0.5s; overflow: hidden;">
+        
+        <div class="orb" style="position: absolute; top: 3px; left: 4px; width: 22px; height: 22px; background: #ffeb3b; border-radius: 50%; transition: 0.5s; box-shadow: 0 0 10px #ffeb3b; z-index: 2;"></div>
+        
+        <div class="clouds" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; transition: 0.5s;">
+            <span style="position: absolute; top: 6px; right: 10px; width: 12px; height: 8px; background: white; border-radius: 50%;"></span>
+            <span style="position: absolute; top: 16px; right: 22px; width: 10px; height: 6px; background: white; border-radius: 50%;"></span>
+        </div>
+
+        <div class="stars" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: 0.5s;">
+            <span style="position: absolute; top: 8px; left: 30px; width: 3px; height: 3px; background: white; border-radius: 50%;"></span>
+            <span style="position: absolute; top: 18px; left: 18px; width: 2px; height: 2px; background: white; border-radius: 50%;"></span>
+        </div>
+    </label>
+</div>
+
+<script>
+    (function() {
+        const checkbox = document.getElementById('nuclear-checkbox');
+        const label = checkbox.nextElementSibling;
+        const orb = label.querySelector('.orb');
+        const clouds = label.querySelector('.clouds');
+        const stars = label.querySelector('.stars');
+
+        // Vérifier le thème au chargement
+        if (localStorage.getItem('theme') === 'dark-mode') {
+            checkbox.checked = true;
+            applyDarkMode(true);
+        }
+
+        checkbox.addEventListener('change', function() {
+            if (this.checked) {
+                applyDarkMode(true);
+                localStorage.setItem('theme', 'dark-mode');
+            } else {
+                applyDarkMode(false);
+                localStorage.setItem('theme', 'light-mode');
+            }
+        });
+
+        function applyDarkMode(isDark) {
+            if (isDark) {
+                document.body.classList.add('dark-mode');
+                // Styles du bouton en mode Nuit
+                label.style.background = '#0c1a2b';
+                label.style.borderColor = '#555';
+                orb.style.transform = 'translateX(36px)';
+                orb.style.background = '#f4f4f4'; // Lune
+                orb.style.boxShadow = '0 0 10px #ffffff';
+                clouds.style.opacity = '0';
+                clouds.style.transform = 'translateY(20px)';
+                stars.style.opacity = '1';
+            } else {
+                document.body.classList.remove('dark-mode');
+                // Styles du bouton en mode Jour
+                label.style.background = '#4facfe';
+                label.style.borderColor = 'white';
+                orb.style.transform = 'translateX(0)';
+                orb.style.background = '#ffeb3b'; // Soleil
+                orb.style.boxShadow = '0 0 10px #ffeb3b';
+                clouds.style.opacity = '1';
+                clouds.style.transform = 'translateY(0)';
+                stars.style.opacity = '0';
+            }
+        }
+    })();
+</script>
+
+    <div class="noise-overlay"></div>
+    <canvas id="geo-canvas" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: linear-gradient(to bottom, #0f2027, #203a43, #2c5364);"></canvas>
+
+    <div id="loader-wrapper" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #ffffff; z-index: 9999999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s ease;">
+        <div style="position: relative; width: 80px; height: 80px; display: flex; justify-content: center; align-items: center;">
+            <i class="fa-solid fa-earth-africa" style="font-size: 50px; color: #0ca789; animation: pulse-geo 2s infinite ease-in-out;"></i>
+            <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 3px solid transparent; border-top: 3px solid #2c3e50; border-radius: 50%; animation: spin-orbit 1.5s linear infinite;"></div>
+        </div>
+        <p style="margin-top: 20px; font-family: 'Poppins', sans-serif; font-size: 0.9rem; color: #666; letter-spacing: 2px; text-transform: uppercase;">Chargement...</p>
+    </div>
+
+    <div class="progress-container">
+        <div class="progress-bar" id="myBar"></div>
+    </div>
+
+    <header>
+        <nav>
+            <ul>
+                <li><a href="#accueil">Accueil</a></li>
+                <li><a href="#a-propos">À propos</a></li>
+                <li><a href="#formation">Formations</a></li>
+                <li><a href="#experiences">Expériences</a></li>
+                <li><a href="#competences">Compétences</a></li>
+                <li><a href="#projets">Réalisations</a></li>
+                <li><a href="#contacts">Contacts</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <section id="accueil" style="position: relative; height: 100vh; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+        <div id="hero-map" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1;"></div>
+        <div style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2; pointer-events: none;"></div>
+        
+        <div class="hero-content" style="position: relative; z-index: 3; text-align: center; width: 100%; max-width: 800px; padding: 0 20px;">
+            <div style="margin-bottom: 20px;">
+                <span style="background: rgba(255,255,255,0.15); color: #fff; padding: 8px 20px; border-radius: 50px; font-size: 1rem; border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(5px);">
+                    👋 Bonjour, je suis
+                </span>
+            </div>
+            
+            <h1 id="hacker-name" data-value="Mouhamed DIOUF" style="font-size: 3.5rem; margin: 20px 0; color: #ffffff; text-shadow: 0 4px 10px rgba(0,0,0,0.8); font-weight: 800; letter-spacing: -1px; line-height: 1.2; font-family: 'Courier New', monospace;">
+    Mouhamed DIOUF
+</h1>
+            
+            <h2 style="font-size: 1.8rem; color: #e0f7fa; margin-bottom: 20px; text-shadow: 0 2px 5px rgba(0,0,0,0.8);">
+                Je suis <span class="typing-text" style="color: #00ffbf; font-weight: bold; text-shadow: 0 0 15px rgba(0, 255, 191, 0.6);"></span>
+            </h2>
+            
+            <p style="font-size: 1.1rem; color: #f1f1f1; margin-bottom: 40px; text-shadow: 0 2px 4px rgba(0,0,0,1); max-width: 600px; margin-left: auto; margin-right: auto; line-height: 1.6;">
+                De l'espace au terrain : je transforme la donnée spatiale en décision stratégique pour un développement durable.
+            </p>
+            
+            <div style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
+                <a href="#projets" style="background-color: #0ca789; color: white; text-decoration: none; padding: 15px 35px; border-radius: 50px; font-weight: bold; font-size: 1rem; box-shadow: 0 10px 20px rgba(12, 167, 137, 0.4); border: 2px solid #0ca789; transition: transform 0.3s;">
+                    <i class="fa-solid fa-layer-group"></i> Voir mes cartes
+                </a>
+                
+                <a href="#contacts" style="background-color: rgba(0,0,0,0.6); color: white; text-decoration: none; padding: 15px 35px; border-radius: 50px; font-weight: bold; font-size: 1rem; border: 2px solid white; transition: background 0.3s;">
+                    <i class="fa-solid fa-paper-plane"></i> Me contacter
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section id="a-propos">
+        <h2 class="fade-in-title">À PROPOS DE MOI</h2>
+        <a href="asset/mon-cv.pdf" target="_blank" class="btn-cv">📄 Télécharger mon CV</a>
+        <img src="images/maphoto.jpg" alt="Photo de Mouhamed Diouf" class="photo-profil">
+        <p>
+            Je suis un étudiant motivé et passionné de géographie, doté d’une solide formation en analyse spatiale, cartographie et gestion des ressources environnementales. Mon parcours en Master 2 et Licence en Géographie m’a permis de développer une expertise technique ainsi qu’une méthodologie rigoureuse en recherche et analyse statistique.
+        </p>
+    </section>
+
+    <section id="formation">
+        <h2 class="fade-in-title">MON PARCOURS ACADÉMIQUE</h2>
+        <div class="timeline">
+            <div class="timeline-item">
+                <span class="timeline-date">En cours</span>
+                <h3>Master 2 Géographie : Ressources, Environnement, Développement</h3>
+                <p>Parcours Biogéographie • Université Cheikh Anta Diop, Dakar</p>
+            </div>
+            <div class="timeline-item">
+                <span class="timeline-date">2019 - 2023</span>
+                <h3>Licence en Géographie Physique</h3>
+                <p>Université Cheikh Anta Diop, Dakar</p>
+            </div>
+            <div class="timeline-item">
+                <span class="timeline-date">2018 - 2019</span>
+                <h3>Baccalauréat série L2</h3>
+                <p>Lycée de Diofior</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="experiences">
+        <h2 class="fade-in-title">EXPÉRIENCES</h2>
+        <div class="timeline">
+            <div class="timeline-item">
+                <span class="timeline-date">Mars 2021 – Aujourd’hui</span>
+                <h3>Chef de projet des Ambassadeurs de l’environnement</h3>
+                <p>Organisation et coordination d'actions de sensibilisation sur la protection de l'environnement auprès des jeunes et des communautés locales .</p>
+            <p>Planification logistique et budgétaire des campagnes de reboisements, de nettoyages, et d'ateliers en collaboration avec les partenaires associatifs et municipaux.</p>
+            <p>Suivi et évaluation de l'impact des projet pour proposer des amélioration et assurer la pérennité des actions menées.</p>
+            </div>
+            <div class="timeline-item">
+                <span class="timeline-date">Août 2022 – Août 2023</span>
+                <h3>Adjoint Commission Pédagogique (CHGD)</h3>
+                <p>Participation à la préparation des activités pédagogiques (conférences, clubs, révisions collectives) pour renforcer la réussite des élèves et étudiants.</p>
+            <p>Appui à la conception d’outils et de supports pédagogiques pour les enseignants et encadrants du collectif.</p>
+            <p>Contribution à l’organisation et au suivi des réunions de la commission pour analyser les besoins et proposer des actions éducatives adaptées.</p>
+            </div>
+            <div class="timeline-item">
+                <span class="timeline-date">Juillet 2022 – Août 2023</span>
+                <h3>Adjoint Commission Pédagogique (AERD)</h3>
+                <p>Accompagnement pédagogique des nouveaux bacheliers et étudiants ressortissants de Diofior dans leurs choix d’orientation et leur intégration universitaire.</p>
+            <p> Mise en place et animation d’activités d’entraide (séances de révision, tutorat, ateliers méthodologiques) au sein de l’amicale.</p>
+            <p>Participation à la coordination entre la commission pédagogique et les autres cellules de l’amicale pour améliorer les conditions d’études et la solidarité entre membres.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="expertise">
+        <h2 class="fade-in-title">MON EXPERTISE</h2>
+        <p style="text-align:center; margin-bottom: 50px; max-width: 700px; margin-left: auto; margin-right: auto;">
+            Au-delà des outils, j'apporte une méthodologie rigoureuse pour transformer vos données géographiques en solutions décisionnelles.
+        </p>
+        <div class="grid">
+            <div class="service-card">
+                <div class="icon-box"><i class="fa-solid fa-map-location-dot"></i></div>
+                <h3>Cartographie Avancée</h3>
+                <p>Conception de cartes thématiques et interactives pour visualiser les enjeux territoriaux avec précision.</p>
+            </div>
+            <div class="service-card">
+                <div class="icon-box"><i class="fa-solid fa-chart-line"></i></div>
+                <h3>Analyse Spatiale</h3>
+                <p>Traitement statistique et géospatial pour identifier des tendances et zones à risque.</p>
+            </div>
+            <div class="service-card">
+                <div class="icon-box"><i class="fa-solid fa-chalkboard-user"></i></div>
+                <h3>Formation et Support</h3>
+                <p>Accompagnement et transfert de compétences sur les outils SIG.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="competences">
+        <h2 class="fade-in-title">MES COMPÉTENCES</h2>
+        <ul>
+            <li>Maîtrise de l’analyse spatiale et de la cartographie</li>
+            <li>Logiciels : ArcGIS, QGIS, Magrit, Sphinx</li>
+            <li>Gestion des ressources environnementales</li>
+            <li>Étude de la biodiversité et de l’écologie</li>
+            <li>Outils bureautiques : Word, Excel, PowerPoint, Power BI, Access</li>
+        </ul>
+    </section>
+
+    <section id="projets">
+        <h2 class="fade-in-title">MES RÉALISATIONS</h2>
+        <p style="text-align:center; margin-bottom:40px; max-width: 600px; margin-left: auto; margin-right: auto;">
+            Sélection de travaux illustrant mon expertise en SIG.
+        </p>
+        <div class="grid">
+            <div class="projet-card">
+                <div class="projet-img"><img src="images/projet1.png" alt="Carte Fatick"></div>
+                <div class="projet-info">
+                    <h3>Occupation du sol de la region de Fatick</h3>
+                    <p>Carte d'occupation du sol de la région de Fatick, élaborée pour analyser la distribution spatiale des différentes usages du territoire.</p>
+                    <div class="tags-container">
+                        <span class="tag">QGIS</span>
+                        <span class="tag">Cartographie</span>
+                    </div>
+                    <a href="#" class="btn-projet">Voir la carte <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="projet-card">
+                <div class="projet-img"><img src="images/projet2.png" alt="Carte Fimela"></div>
+                <div class="projet-info">
+                    <h3>Occupation du sol de l'arrondissement de Fimela</h3>
+                    <p>Carte d'occupation du sol de l'arrondissement de Fimela, réalisée pour analyser la réparition des usages et dynamiques territoriales.</p>
+                    <div class="tags-container">
+                        <span class="tag">Excel</span>
+                        <span class="tag">QGIS</span>
+                    </div>
+                    <a href="#" class="btn-projet">Voir la carte <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+            <div class="projet-card">
+                <div class="projet-img"><img src="images/projet3.jpg" alt="Géologie Dakar"></div>
+                <div class="projet-info">
+                    <h3>Géologie de la région de Dakar</h3>
+                    <p>Carte géologique détaillant les principales formations et structures de la région de Dakar, réaliser pour appuyer l'analyse environnementale et l'aménagement du territoire.</p>
+                    <div class="tags-container">
+                        <span class="tag">ArcGIS</span>
+                        <span class="tag">Terrain</span>
+                    </div>
+                    <a href="#" class="btn-projet">Voir la carte <i class="fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+   <section id="certificats">
+        <h2 class="fade-in-title">LICENCES ET CERTIFICATS</h2>
+        <div class="Certificat-container">
+            
+            <div class="Certificat">
+                <img src="images/linkedinlogo.jpg" alt="Logo LinkedIn" class="logo">
+                <h3>Les fondements de la gestion de projet</h3>
+                <p>Émis par : <strong>LinkedIn</strong></p>
+                <a href="https://www.linkedin.com/learning/certificates/e4d0f1494eb3ed2c67c1f05bf24e6a2f29c8cf3907ffdaa51799d3ddb72d8d2d" target="_blank">Voir le certificat</a>
+            </div>
+
+            <div class="Certificat">
+                <img src="images/linkedinlogo.jpg" alt="Logo LinkedIn" class="logo">
+                <h3>Python pour la data science</h3>
+                <p>Émis par : <strong>LinkedIn</strong></p>
+                <a href="https://www.linkedin.com/learning/certificates/ebe5f0cf01383a5cb5032486bdd7dae7807992a0f61491959ce7b4f2b0231a46" target="_blank">Voir le certificat</a>
+            </div>
+
+            <div class="Certificat">
+                <img src="images/ifdd.jpg" alt="Logo IFDD" class="logo">
+                <h3>Métiers de l’environnement</h3>
+                <p>Émis par : <strong>IFDD</strong></p>
+                <a href="https://www.objectif2030.org/mooc/cert/p2GMoE/" target="_blank">Voir le certificat</a>
+            </div>
+
+            <div class="Certificat">
+                <img src="images/agencefrancaisededeveloppementlogo.jpg" alt="Logo AFD" class="logo">
+                <h3>Suivi et Évaluation de projet</h3>
+                <p>Émis par : <strong>AFD</strong></p>
+                <a href="https://mooc-campus.afd.fr/admin/tool/certificate/index.php?code=9228290466MD" target="_blank">Voir le certificat</a>
+            </div>
+
+            <div class="Certificat">
+                <img src="images/FORCENSénégal.png" alt="Logo FORCE-N Sénégal" class="logo">
+                <h3>Data analysis</h3>
+                <p>Émis par : <strong>FORCE-N Sénégal</strong></p>
+                <a href="asset/Certificat.pdf" target="_blank">Voir le certificat</a>
+            </div>
+
+            <div class="Certificat">
+                <img src="images/FORCENSénégal.png" alt="Logo FORCE-N Sénégal" class="logo">
+                <h3>Intelligence Artificielle pour tous</h3>
+                <p>Émis par : <strong>FORCE-N Sénégal</strong></p>
+                <a href="asset/CertificatIA.pdf" target="_blank">Voir le certificat</a>
+            </div>
+
+        </div>
+    </section>
+
+    <section id="interets">
+        <h2 class="fade-in-title">CENTRES D'INTÉRÊTS ET ATOUTS</h2>
+        <div class="grid">
+            <div>
+                <h3>Centres d’intérêt</h3>
+                <ul>
+                    <li>La recherche géographique</li>
+                    <li>Sport : Football, Fitness</li>
+                    <li>Jeux d’esprits : Mots croisés</li>
+                </ul>
+            </div>
+            <div>
+                <h3>Atouts</h3>
+                <ul>
+                    <li>Sérieux</li>
+                    <li>Méticuleux</li>
+                    <li>Esprit d’équipe</li>
+                    <li>Autonome</li>
+                </ul>
+            </div>
+            <div>
+                <h3>Langues</h3>
+                <ul>
+                    <li>Français</li>
+                    <li>Anglais</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section id="contacts">
+        <h2 class="fade-in-title">CONTACTS</h2>
+        <div id="ma-carte" style="height: 300px; width: 100%; border-radius: 15px; margin-bottom: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); z-index: 1;"></div>
+        <div class="contact-info">
+            <p>
+                <strong>Email :</strong> <a href="mailto:dioufmouhamed959@gmail.com">dioufmouhamed959@gmail.com</a><br>
+                <strong>Téléphone :</strong> 776992733 / 766295731<br>
+                <strong>Localisation :</strong> Dakar-Guédiawaye-Golf Sud<br>
+                <strong>LinkedIn :</strong> <a href="https://www.linkedin.com/in/mouhamed-diouf-" target="_blank">Profil LinkedIn</a>
+            </p>
+        </div>
+        <div class="contact-form-container">
+            <h3>Une question ou une collaboration en vue ?</h3>
+            <form>
+                <input type="text" placeholder="Nom" required>
+                <input type="email" placeholder="Email" required>
+                <textarea placeholder="Message" rows="5"></textarea>
+                <button type="submit">Envoyer</button>
+            </form>
+        </div>
+    </section>
+
+    <section id="social-media">
+        <h2>Retrouvez-moi sur</h2>
+        <div class="social-links">
+            <a href="https://www.linkedin.com/in/mouhamed-diouf-" target="_blank" class="social-btn linkedin"><i class="fa-brands fa-linkedin"></i></a>
+            <a href="https://x.com/mhrassoul" target="_blank" class="social-btn twitter"><i class="fa-brands fa-x-twitter"></i></a>
+            <a href="https://www.instagram.com/mouhamedd__diouf" target="_blank" class="social-btn instagram"><i class="fa-brands fa-instagram"></i></a>
+            <a href="mailto:mouhamed29.diouf@ucad.edu.sn" class="social-btn email"><i class="fa-solid fa-envelope"></i></a>
+        </div>
+    </section>
+
+    <footer style="background: #0f2027; padding: 50px 20px; position: relative; z-index: 10;">
+        <div class="terminal-window">
+            <div class="terminal-header">
+                <div class="buttons">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                </div>
+                <div class="title">admin@mouhamed-diouf:~</div>
+            </div>
+            <div class="terminal-body">
+                <div id="terminal-text"></div>
+                <span class="cursor-blink">_</span>
+            </div>
+        </div>
+        <p style="text-align: center; color: rgba(255,255,255,0.3); font-size: 0.8rem; margin-top: 30px;">
+            © 2025 Mouhamed Diouf - Géographe & Data Analyst.
+        </p>
+    </footer>
+
+    <button id="scrollToTop" title="Retour en haut">⬆️</button>
+    <a href="https://wa.me/221776992733" class="whatsapp-btn" target="_blank">
+        <i class="fa-brands fa-whatsapp"></i>
+    </a>
+
+    <div id="imageModal" class="modal">
+        <span class="close">&times;</span>
+        <img class="modal-content" id="img01">
+        <div id="caption"></div>
+    </div>
+
+
+    <script src="https://unpkg.com/scrollreveal"></script>
+    <script src="https://unpkg.com/@studio-freight/lenis@1.0.29/dist/lenis.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            
+            /* --- SCROLL REVEAL --- */
+            const sr = ScrollReveal({
+                origin: 'bottom', distance: '60px', duration: 1000, delay: 200, reset: true
+            });
+            sr.reveal('.hero-content, .photo-profil, .gradient-title', {}); 
+            sr.reveal('.section-accueil h2, .section-accueil p, .btn-cv', {delay: 400}); 
+            sr.reveal('.social-links', {delay: 500}); 
+            sr.reveal('.fade-in-title', {origin: 'left', distance: '100px'});
+            sr.reveal('.grid > div, .Certificat, #competences li, section ul li', {interval: 100}); 
+            sr.reveal('.contact-form-container', {origin: 'top'});
+
+            /* --- CARTE LEAFLET (CONTACTS) --- */
+            var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
+            var satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri' });
+            var map = L.map('ma-carte', { center: [14.7645, -17.3986], zoom: 12, layers: [osm] });
+            var baseMaps = { "Plan": osm, "Satellite": satellite };
+            L.control.layers(baseMaps).addTo(map);
+            var marker = L.marker([14.7645, -17.3986]).addTo(map);
+            var circle = L.circle([14.7645, -17.3986], { color: '#0ca789', fillColor: '#0ca789', fillOpacity: 0.2, radius: 3000 }).addTo(map);
+            marker.bindPopup("<b>QG de Mouhamed</b><br>Dakar, Sénégal").openPopup();
+
+            /* --- LIGHTBOX (ZOOM) --- */
+            var modal = document.getElementById("imageModal");
+            var modalImg = document.getElementById("img01");
+            var captionText = document.getElementById("caption");
+            var span = document.getElementsByClassName("close")[0];
+            var buttons = document.querySelectorAll(".btn-projet");
+
+            buttons.forEach(function(btn) {
+                btn.addEventListener("click", function(e) {
+                    e.preventDefault();
+                    var card = this.closest(".projet-card");
+                    var img = card.querySelector(".projet-img img");
+                    var title = card.querySelector("h3").innerText;
+                    
+                    if(modal) {
+                        modal.style.display = "block";
+                        modalImg.src = img.src;
+                        captionText.innerHTML = title;
+                    }
+                });
+            });
+            if(span) { span.onclick = function() { modal.style.display = "none"; } }
+            if(modal) { modal.onclick = function(event) { if (event.target == modal) { modal.style.display = "none"; } } }
+
+            /* --- MACHINE À ÉCRIRE --- */
+            const textElement = document.querySelector(".typing-text");
+            const words = ["Géographe", "Data Analyst", "Cartographe", "Utilisateur SIG"];
+            let wordIndex = 0, charIndex = 0, isDeleting = false;
+            function typeEffect() {
+                const currentWord = words[wordIndex];
+                if (isDeleting) textElement.textContent = currentWord.substring(0, charIndex--);
+                else textElement.textContent = currentWord.substring(0, charIndex++);
+                
+                let typeSpeed = isDeleting ? 100 : 150;
+                if (!isDeleting && charIndex === currentWord.length) { typeSpeed = 2000; isDeleting = true; }
+                else if (isDeleting && charIndex === 0) { isDeleting = false; wordIndex = (wordIndex + 1) % words.length; typeSpeed = 500; }
+                setTimeout(typeEffect, typeSpeed);
+            }
+            typeEffect();
+
+            /* --- PROGRESS BAR & RETOUR EN HAUT --- */
+            const scrollToTopButton = document.getElementById("scrollToTop");
+            window.onscroll = function() {
+                var winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+                var height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                var scrolled = (winScroll / height) * 100;
+                var bar = document.getElementById("myBar");
+                if(bar) bar.style.width = scrolled + "%";
+                
+                if (window.scrollY > 300) {
+                    if(scrollToTopButton) scrollToTopButton.style.display = "block";
+                } else {
+                    if(scrollToTopButton) scrollToTopButton.style.display = "none";
+                }
+            };
+            if(scrollToTopButton) {
+                scrollToTopButton.addEventListener("click", () => {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                });
+            }
+
+            /* --- THEME SWITCHER (JOUR/NUIT) --- */
+            const toggleSwitch = document.querySelector('#checkbox');
+            const currentTheme = localStorage.getItem('theme');
+            if (currentTheme) {
+                document.body.classList.add(currentTheme);
+                if (currentTheme === 'dark-mode') {
+                    toggleSwitch.checked = true;
+                }
+            }
+            toggleSwitch.addEventListener('change', function(e) {
+                if (e.target.checked) {
+                    document.body.classList.add('dark-mode');
+                    localStorage.setItem('theme', 'dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                    localStorage.setItem('theme', 'light-mode');
+                }
+            });
+        });
+    </script>
+
+    <script>
+        window.addEventListener('load', function() {
+            setTimeout(function(){
+                var loader = document.getElementById('loader-wrapper');
+                loader.style.opacity = '0'; 
+                setTimeout(function(){
+                    loader.style.display = 'none'; 
+                }, 500); 
+            }, 2000); 
+        });
+    </script>
+
+    <script>
+        window.addEventListener('load', function() {
+            var heroMap = L.map('hero-map', {
+                zoomControl: false, scrollWheelZoom: false, doubleClickZoom: false, dragging: false, attributionControl: false
+            });
+            heroMap.setView([20, 0], 2);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { opacity: 0.8 }).addTo(heroMap);
+            setTimeout(function() {
+                heroMap.flyTo([14.7645, -17.3986], 13, { animate: true, duration: 6 });
+            }, 1500);
+        });
+    </script>
+
+    <script>
+        /* CANVAS PARTICULES */
+        const canvas = document.getElementById('geo-canvas');
+        const ctx = canvas.getContext('2d');
+        let particlesArray;
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        let mouse = { x: null, y: null, radius: (canvas.height/80) * (canvas.width/80) };
+        window.addEventListener('mousemove', function(event) { mouse.x = event.x; mouse.y = event.y; });
+        class Particle {
+            constructor(x, y, directionX, directionY, size, color) {
+                this.x = x; this.y = y; this.directionX = directionX; this.directionY = directionY; this.size = size; this.color = color;
+            }
+            draw() { ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2, false); ctx.fillStyle = '#0ca789'; ctx.fill(); }
+            update() {
+                if (this.x > canvas.width || this.x < 0) this.directionX = -this.directionX;
+                if (this.y > canvas.height || this.y < 0) this.directionY = -this.directionY;
+                let dx = mouse.x - this.x; let dy = mouse.y - this.y; let distance = Math.sqrt(dx*dx + dy*dy);
+                if (distance < mouse.radius + this.size){
+                    if (mouse.x < this.x && this.x < canvas.width - this.size * 10) this.x += 3;
+                    if (mouse.x > this.x && this.x > this.size * 10) this.x -= 3;
+                    if (mouse.y < this.y && this.y < canvas.height - this.size * 10) this.y += 3;
+                    if (mouse.y > this.y && this.y > this.size * 10) this.y -= 3;
+                }
+                this.x += this.directionX; this.y += this.directionY; this.draw();
+            }
+        }
+        function init() {
+            particlesArray = [];
+            let numberOfParticles = (canvas.height * canvas.width) / 9000;
+            for (let i = 0; i < numberOfParticles; i++) {
+                let size = (Math.random() * 2) + 1;
+                let x = (Math.random() * ((innerWidth - size * 2) - (size * 2)) + size * 2);
+                let y = (Math.random() * ((innerHeight - size * 2) - (size * 2)) + size * 2);
+                let directionX = (Math.random() * 2) - 1;
+                let directionY = (Math.random() * 2) - 1;
+                let color = '#0ca789';
+                particlesArray.push(new Particle(x, y, directionX, directionY, size, color));
+            }
+        }
+        function animate() {
+            requestAnimationFrame(animate); ctx.clearRect(0,0,innerWidth, innerHeight);
+            for (let i = 0; i < particlesArray.length; i++) { particlesArray[i].update(); }
+            connect();
+        }
+        function connect() {
+            let opacityValue = 1;
+            for (let a = 0; a < particlesArray.length; a++) {
+                for (let b = a; b < particlesArray.length; b++) {
+                    let distance = ((particlesArray[a].x - particlesArray[b].x) * (particlesArray[a].x - particlesArray[b].x)) + ((particlesArray[a].y - particlesArray[b].y) * (particlesArray[a].y - particlesArray[b].y));
+                    if (distance < (canvas.width/7) * (canvas.height/7)) {
+                        opacityValue = 1 - (distance/20000);
+                        ctx.strokeStyle = 'rgba(12, 167, 137,' + opacityValue + ')';
+                        ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(particlesArray[a].x, particlesArray[a].y); ctx.lineTo(particlesArray[b].x, particlesArray[b].y); ctx.stroke();
+                    }
+                }
+            }
+        }
+        window.addEventListener('resize', function(){ canvas.width = innerWidth; canvas.height = innerHeight; init(); });
+        init(); animate();
+
+        /* TILT 3D */
+        document.querySelectorAll('.projet-card, .service-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left; const y = e.clientY - rect.top;
+                const centerX = rect.width / 2; const centerY = rect.height / 2;
+                const rotateX = ((y - centerY) / centerY) * -10; const rotateY = ((x - centerX) / centerX) * 10;
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+            });
+            card.addEventListener('mouseleave', () => { card.style.transform = `perspective(1000px) rotateX(0) rotateY(0) scale(1)`; });
+        });
+    </script>
+
+    <script>
+        const lenis = new Lenis({ duration: 1.2, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), direction: 'vertical', gestureDirection: 'vertical', smooth: true, mouseMultiplier: 1, smoothTouch: false, touchMultiplier: 2 });
+        function raf(time) { lenis.raf(time); requestAnimationFrame(raf); }
+        requestAnimationFrame(raf);
+        lenis.on('scroll', ScrollReveal().sync);
+    </script>
+
+    <script>
+        const terminalLines = [
+            { text: "> Initializing environment...", class: "white" }, { text: "> Loading ArcGIS modules... [OK]", class: "success" }, { text: "> Connecting to Satellite Data Stream...", class: "warning" }, { text: "> Python scripts loaded.", class: "white" }, { text: "> Analyzing geographical datasets...", class: "white" }, { text: "> System ready. Waiting for new opportunities.", class: "success" }, { text: "> Contact: dioufmouhamed959@gmail.com", class: "white" }
+        ];
+        const terminalContainer = document.getElementById('terminal-text');
+        let lineIndex = 0; let charIndex = 0;
+        function typeTerminal() {
+            if (lineIndex < terminalLines.length) {
+                if (charIndex === 0) {
+                    const newLine = document.createElement('div'); newLine.classList.add('command-line');
+                    if (terminalLines[lineIndex].class) { newLine.classList.add(terminalLines[lineIndex].class); }
+                    newLine.id = `line-${lineIndex}`; terminalContainer.appendChild(newLine);
+                }
+                const currentLineElement = document.getElementById(`line-${lineIndex}`);
+                currentLineElement.textContent += terminalLines[lineIndex].text.charAt(charIndex); charIndex++;
+                if (charIndex >= terminalLines[lineIndex].text.length) { lineIndex++; charIndex = 0; setTimeout(typeTerminal, 500); } else { setTimeout(typeTerminal, 30); }
+            }
+        }
+        const footerObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => { if (entry.isIntersecting) { typeTerminal(); footerObserver.disconnect(); } });
+        });
+        footerObserver.observe(document.querySelector('.terminal-window'));
+    </script>
+
+    <script>
+    /* === EFFET HACKER DECODE === */
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const hackerElement = document.getElementById("hacker-name");
+
+    let interval = null;
+
+    // Fonction qui lance le décryptage
+    function startHackerEffect() {
+        let iteration = 0;
+        
+        clearInterval(interval);
+        
+        interval = setInterval(() => {
+            hackerElement.innerText = hackerElement.innerText
+                .split("")
+                .map((letter, index) => {
+                    if(index < iteration) {
+                        return hackerElement.dataset.value[index];
+                    }
+                    return letters[Math.floor(Math.random() * 26)];
+                })
+                .join("");
+            
+            if(iteration >= hackerElement.dataset.value.length){ 
+                clearInterval(interval);
+            }
+            
+            iteration += 1 / 3;
+        }, 30);
+    }
+
+    // Lancer au chargement...
+    window.addEventListener('load', () => {
+        setTimeout(startHackerEffect, 2000); // Attend que l'intro zoom soit finie
+    });
+
+    // ...Et quand on passe la souris dessus !
+    hackerElement.onmouseover = event => {  
+        startHackerEffect();
+    }
+</script>
+
+<script>
+    /* === SCRIPT SPOTLIGHT (LUMIÈRE QUI SUIT LA SOURIS) === */
+    document.getElementById("expertise").onmousemove = e => {
+        for(const card of document.getElementsByClassName("service-card")) {
+            const rect = card.getBoundingClientRect(),
+                  x = e.clientX - rect.left,
+                  y = e.clientY - rect.top;
+
+            card.style.setProperty("--mouse-x", `${x}px`);
+            card.style.setProperty("--mouse-y", `${y}px`);
+        }
+    };
+
+    document.getElementById("projets").onmousemove = e => {
+        for(const card of document.getElementsByClassName("projet-card")) {
+            const rect = card.getBoundingClientRect(),
+                  x = e.clientX - rect.left,
+                  y = e.clientY - rect.top;
+
+            card.style.setProperty("--mouse-x", `${x}px`);
+            card.style.setProperty("--mouse-y", `${y}px`);
+        }
+    };
+    
+    // Pour les certificats aussi
+    document.getElementById("certificats").onmousemove = e => {
+        for(const card of document.getElementsByClassName("Certificat")) {
+            const rect = card.getBoundingClientRect(),
+                  x = e.clientX - rect.left,
+                  y = e.clientY - rect.top;
+
+            card.style.setProperty("--mouse-x", `${x}px`);
+            card.style.setProperty("--mouse-y", `${y}px`);
+        }
+    };
+</script>
+
+<script>
+    /* === TITRE D'ONGLET DYNAMIQUE === */
+    let docTitle = document.title;
+    window.addEventListener("blur", () => {
+        document.title = "⚠️ Analyse interrompue...";
+    });
+    window.addEventListener("focus", () => {
+        document.title = docTitle;
+    });
+</script>
+
+</body>
+</html>
